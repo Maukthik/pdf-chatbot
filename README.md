@@ -1,12 +1,19 @@
 # Ask a PDF
 
 [![tests](https://github.com/Maukthik/pdf-chatbot/actions/workflows/tests.yml/badge.svg)](https://github.com/Maukthik/pdf-chatbot/actions/workflows/tests.yml)
+![Python 3.11+](https://img.shields.io/badge/python-3.11+-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 Upload a PDF, ask questions, and get answers that cite the page. Click a citation to see the source text highlighted on the page itself.
 
 **[Try it live](https://maukthik-pdf-chatbot.onrender.com)** with your own PDF or the sample handbook. If nobody has used it for a while, it takes about a minute to wake up.
 
-![The answer "210 euros" with its source highlighted on page 6](docs/screenshot.png)
+![A question is typed, the answer appears with a page link, and clicking the link highlights the source on the page](docs/demo.gif)
+
+*Recorded on the live app with the sample handbook. Waiting time is shortened.*
+
+**On 25 test questions about a 75-page paper:** all 20 answerable ones answered correctly, 17 of them citing a correct page, and all 5 unanswerable ones declined. [Details](#results)
 
 Built with Python, FastAPI and the Google Gemini API.
 
