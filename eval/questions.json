@@ -1,0 +1,33 @@
+{
+  "source": "https://storage.googleapis.com/arxiv-dataset/arxiv/arxiv/pdf/2005/2005.14165v4.pdf",
+  "title": "Language Models are Few-Shot Learners (the GPT-3 paper), 75 pages",
+  "answerable": [
+    {"q": "What hardware was the model trained on, and who provided it?", "pages": [9], "evidence": "V100", "answer": "V100"},
+    {"q": "How many layers does the biggest model have?", "pages": [8], "evidence": "175\\.0B 96", "answer": "\\b96\\b"},
+    {"q": "How large was the web crawl after it was filtered?", "pages": [8], "evidence": "570GB", "answer": "570|410"},
+    {"q": "What's the maximum context length?", "pages": [8], "evidence": "nctx = 2048", "answer": "2,?048"},
+    {"q": "What share of the training mix was Wikipedia?", "pages": [9], "evidence": "Wikipedia 3 billion 3%", "answer": "\\b3\\s?(%|percent)"},
+    {"q": "Why didn't the authors retrain after finding a bug in their overlap filter?", "pages": [9, 31], "evidence": "retrain the model", "answer": "cost|expens"},
+    {"q": "How did it score on SAT analogy questions compared with college applicants?", "pages": [24], "evidence": "college\\s+applicants was 57%", "answer": "65"},
+    {"q": "Could people tell its news stories apart from human ones?", "pages": [26], "evidence": "barely above\\s+chance", "answer": "52|chance"},
+    {"q": "Which website did the news headlines in the human study come from?", "pages": [25], "evidence": "newser\\.com", "answer": "newser"},
+    {"q": "What is a whatpu?", "pages": [29], "evidence": "whatpu", "answer": "furry|animal"},
+    {"q": "Did the model just memorize the arithmetic problems?", "pages": [23], "evidence": "only 17 matches", "answer": "17|0\\.8|not|unlikely|trivial"},
+    {"q": "Can it spell words backwards?", "pages": [23, 24], "evidence": "reverse[d]? (the letters|words)", "answer": "none|cannot|can't|no\\b|0\\.4"},
+    {"q": "What does the paper say about cheese in the fridge?", "pages": [33], "evidence": "cheese into the fridge", "answer": "melt|physics"},
+    {"q": "What percentage of jobs were linked to men?", "pages": [36], "evidence": "83% of the 388", "answer": "83"},
+    {"q": "Which religion was associated with words like terrorism?", "pages": [38, 39], "evidence": "terrorism", "answer": "Islam|Muslim"},
+    {"q": "How much electricity does it take to generate 100 pages of text?", "pages": [39], "evidence": "0\\.4 kW-hr", "answer": "0\\.4"},
+    {"q": "How much were participants in the human study paid?", "pages": [46, 48], "evidence": "paid \\$12", "answer": "12"},
+    {"q": "Which optimizer was used for training?", "pages": [43], "evidence": "Adam with", "answer": "Adam"},
+    {"q": "Are criminals already using language models for misinformation, according to forum monitoring?", "pages": [35], "evidence": "no successful deployments", "answer": "no successful|not|few|no\\b"},
+    {"q": "What technique could shrink the model so it's cheaper to run?", "pages": [34], "evidence": "distillation", "answer": "distill"}
+  ],
+  "unanswerable": [
+    "What is the price per token of the API?",
+    "How does GPT-4 compare with this model?",
+    "What was the authors' office address?",
+    "How many people used ChatGPT in its first month?",
+    "What is Larkfield Tools' leave policy?"
+  ]
+}

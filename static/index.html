@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask a PDF</title>
+<meta name="description" content="Upload a PDF, ask questions, and see each answer highlighted on its page.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M3 1h7l3 3v11H3z' fill='%23fff' stroke='%231c2b33'/><path d='M5 8h6v3H5z' fill='%23ffe14d'/></svg>">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>Ask a PDF</h1>
+  <div id="docbar" hidden>
+    <span id="docname"></span>
+    <button id="another" class="quiet">Open another PDF</button>
+  </div>
+</header>
+
+<main id="start">
+  <div class="intro">
+    <h2>Ask a question. <mark>See the exact line</mark> that answers it.</h2>
+    <p>Upload a PDF and every answer links to its page, with the source text highlighted.</p>
+  </div>
+  <div id="drop">
+    <p>Drop a PDF here</p>
+    <div class="actions">
+      <button id="choose">Choose a PDF</button>
+      <button id="sample" class="quiet">Try the sample handbook</button>
+    </div>
+    <input type="file" id="file" accept="application/pdf,.pdf" hidden>
+    <p class="note">Up to 10 MB and 300 pages. Scanned PDFs aren't supported.</p>
+  </div>
+  <p id="start-status" role="status"></p>
+  <p class="note">Text from your PDF is sent to an AI service to answer questions. The file is kept in memory only and cleared after an hour without use. Don't upload anything confidential.</p>
+</main>
+
+<main id="work" hidden>
+  <section id="chat" aria-label="Questions and answers">
+    <div id="log" aria-live="polite"></div>
+    <form id="ask">
+      <label for="question" class="sr">Your question</label>
+      <textarea id="question" rows="1" maxlength="1000" placeholder="Ask about this PDF"></textarea>
+      <button id="send">Ask</button>
+    </form>
+  </section>
+  <section id="viewer" aria-label="PDF page">
+    <div class="pagebar">
+      <button id="back" class="quiet" aria-label="Back to answers">Answers</button>
+      <button id="prev" class="quiet">Previous</button>
+      <span id="pagenum"></span>
+      <button id="next" class="quiet">Next</button>
+    </div>
+    <div id="sheet"><img id="page" alt=""></div>
+  </section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>
