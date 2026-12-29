@@ -1,4 +1,5 @@
 import logging
+import os
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, Response, UploadFile
@@ -129,7 +130,8 @@ def page_image(document_id: str, number: int, quote: str = ""):
 
 @app.get("/healthz")
 def health():
-    return {"ok": True, "ai_key_set": bool(settings.api_key)}
+    return {"ok": True, "ai_key_set": bool(settings.api_key), "model": settings.model,
+            "version": os.getenv("RENDER_GIT_COMMIT", "")[:7]}
 
 
 @app.get("/", include_in_schema=False)
