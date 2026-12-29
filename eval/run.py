@@ -62,7 +62,7 @@ def selection(pages):
     print(f"Page with the answer is sent to the model:  {read}/{n}  (about {statistics.mean(counts):.0f} of {len(pages)} pages sent)")
 
 
-def full(url, data, pages):
+def full(url, data, pages, pause):
     correct = cited = declined = citations = genuine = unsourced = 0
     times, log = [], []
     with httpx.Client(base_url=url, timeout=200) as http:
@@ -71,6 +71,7 @@ def full(url, data, pages):
         ask_url = f"/api/documents/{response.json()['id']}/questions"
         questions = [*DATA["answerable"], *({"q": q} for q in DATA["unanswerable"])]
         for item in questions:
+            time.sleep(pause)  # free AI tiers allow only a few requests a minute
             started = time.time()
             response = http.post(ask_url, json={"question": item["q"]})
             if response.status_code != 200:
@@ -106,6 +107,7 @@ def full(url, data, pages):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", help="address of a running app")
+    parser.add_argument("--pause", type=float, default=7, help="seconds between questions")
     args = parser.parse_args()
     content = paper()
     page_texts = extract_pages(content, 300)
@@ -113,4 +115,4 @@ if __name__ == "__main__":
     print(DATA["title"])
     selection(page_texts)
     if args.url:
-        full(args.url, content, page_texts)
+        full(args.url, content, page_texts, args.pause)

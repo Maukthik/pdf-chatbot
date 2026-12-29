@@ -4,7 +4,7 @@
 
 Upload a PDF, ask questions, and get answers that cite the page. Click a citation to see the source text highlighted on the page itself.
 
-Built with Python, FastAPI and an LLM API (NVIDIA Nemotron on Nebius by default).
+Built with Python, FastAPI and the Google Gemini API.
 
 ## Why the citations can be trusted
 
@@ -27,8 +27,8 @@ question ──> pick pages ──> LLM ──> check every quote ──> answer
 
 - **Short PDFs are sent whole.** Up to 60,000 characters (around 20 pages), the model reads everything.
 - **Long PDFs are searched first.** Pages are split into overlapping passages and ranked with BM25, a keyword ranking formula. The best pages that fit the limit are sent. It needs no embedding model or vector database, so the app runs on a free 512 MB server.
-- **Nothing is saved.** PDFs stay in memory and are cleared after an hour without use.
-- **Spending is capped.** There are hourly limits per visitor and a daily limit for everyone together.
+- **This app saves nothing.** PDFs stay in memory and are cleared after an hour without use. The page text does go to the AI provider, and on Gemini's free tier Google may use it to improve its products.
+- **Usage is capped.** There are hourly limits per visitor and a daily limit for everyone together.
 
 | File | What it does |
 | --- | --- |
@@ -55,7 +55,7 @@ Run it yourself with `python eval/run.py`. Add `--url` with the address of a run
 
 ## Run it on your computer
 
-You need Python 3.11 or newer and an API key from [Nebius Token Factory](https://tokenfactory.nebius.com/), or any provider with an OpenAI-compatible API.
+You need Python 3.11 or newer and a free API key from [Google AI Studio](https://aistudio.google.com/apikey), or a key from any provider with an OpenAI-compatible API.
 
 ```bash
 git clone https://github.com/Maukthik/pdf-chatbot.git

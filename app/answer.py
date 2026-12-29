@@ -59,8 +59,8 @@ _extras = {
     "response_format": {"type": "json_schema",
                         "json_schema": {"name": "answer", "strict": True, "schema": SCHEMA}},
 }
-if settings.model_thinking == "off":
-    _extras["extra_body"] = {"chat_template_kwargs": {"enable_thinking": False}}
+if settings.reasoning_effort:
+    _extras["reasoning_effort"] = settings.reasoning_effort
 
 
 def complete(messages: list[dict]) -> str:
@@ -68,23 +68,24 @@ def complete(messages: list[dict]) -> str:
     global _client, _extras
     if _client is None:
         _client = openai.OpenAI(base_url=settings.base_url, api_key=settings.api_key, timeout=90)
-    args = dict(model=settings.model, messages=messages, temperature=0.1, max_tokens=4000)
+    args = dict(model=settings.model, messages=messages, max_tokens=8000)
     try:
         try:
             response = _client.chat.completions.create(**args, **_extras)
         except openai.BadRequestError as e:
-            if not _extras:
+            if not _extras or "api key" in str(e).lower():
                 raise
             log.warning("Provider refused optional settings, retrying without them: %s", e)
             response = _client.chat.completions.create(**args)
             _extras = {}
-    except openai.AuthenticationError:
-        log.error("The model provider rejected the API key")
-        raise AnswerError("The app's AI key isn't working. The owner needs to update it.")
-    except openai.RateLimitError:
-        raise AnswerError("The AI service is busy. Try again in a minute.")
+    except openai.RateLimitError as e:
+        log.warning("Rate limited: %s", e)
+        raise AnswerError("The AI service has reached its usage limit. Try again in a minute, or tomorrow if it continues.")
     except openai.APIError as e:
         log.error("Model call failed: %s", e)
+        # Google reports a bad key as a 400, most other providers as a 401.
+        if isinstance(e, openai.AuthenticationError) or "api key" in str(e).lower():
+            raise AnswerError("The app's AI key isn't working. The owner needs to update it.")
         raise AnswerError("The AI service didn't respond. Try again.")
     if response.usage:
         log.info("tokens in=%s out=%s", response.usage.prompt_tokens, response.usage.completion_tokens)

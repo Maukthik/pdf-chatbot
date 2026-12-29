@@ -153,6 +153,21 @@ def test_follow_up_sends_history(client, model):
     assert "Full for 8 weeks." in model.calls[0][1]["content"]
 
 
+def test_bad_key_is_explained_and_not_retried(monkeypatch):
+    import httpx2 as http
+    import openai
+    calls = []
+
+    def handler(request):
+        calls.append(json.loads(request.content))
+        return http.Response(400, json={"error": {"message": "API key not valid. Please pass a valid API key."}})
+    monkeypatch.setattr(answer, "_client", openai.OpenAI(
+        base_url="http://test", api_key="x", http_client=http.Client(transport=http.MockTransport(handler))))
+    with pytest.raises(answer.AnswerError, match="key isn't working"):
+        answer.complete([{"role": "user", "content": "hi"}])
+    assert len(calls) == 1 and calls[0]["reasoning_effort"] == "low"
+
+
 # --- uploads and limits ---------------------------------------------------
 
 def upload(client, data):
