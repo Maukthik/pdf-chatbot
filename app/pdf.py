@@ -3,6 +3,7 @@
 pdfium is not thread-safe, so every call into it goes through one lock.
 """
 import ctypes
+import difflib
 import io
 import threading
 import unicodedata
@@ -66,6 +67,24 @@ def normalize(text: str) -> tuple[str, list[int]]:
 def contains_quote(page_text: str, quote: str) -> bool:
     needle = normalize(quote)[0].strip(".…")
     return len(needle) >= MIN_QUOTE_CHARS and needle in normalize(page_text)[0]
+
+
+def closest_text(page_text: str, quote: str) -> str:
+    """The real text around the longest run a wrong quote shares with the page,
+    or "" if they have little in common. Used to help the model correct itself."""
+    haystack, origin = normalize(page_text)
+    needle = normalize(quote)[0]
+    match = difflib.SequenceMatcher(None, haystack, needle, autojunk=False).find_longest_match()
+    if match.size < 10:
+        return ""
+    first = max(match.a - match.b, 0)
+    last = min(match.a - match.b + len(needle), len(haystack)) - 1
+    start, end = origin[first], origin[last] + 1
+    while start > 0 and not page_text[start - 1].isspace():
+        start -= 1
+    while end < len(page_text) and not page_text[end].isspace():
+        end += 1
+    return " ".join(page_text[start:end].split())
 
 
 def render_page(data: bytes, number: int, quote: str = "") -> tuple[bytes, float | None]:

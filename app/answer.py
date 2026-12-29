@@ -12,7 +12,7 @@ import time
 import openai
 
 from .config import settings
-from .pdf import contains_quote
+from .pdf import closest_text, contains_quote
 
 log = logging.getLogger("pdf-chatbot")
 
@@ -27,7 +27,7 @@ Reply with one JSON object and nothing else:
 - Split the answer into parts of one to three sentences. Each part's "text" is plain text without page numbers.
 - Every part needs at least one citation that directly supports it.
 - "quote" is copied word for word from that page: one continuous run of 5 to 30 words. Never join separate \
-passages, shorten with "...", or fix typos.
+passages, shorten with "...", or fix typos. Prefer plain sentences to formulas and symbols.
 - "page" is the number in the page tag, not a number printed on the page.
 - If the pages don't answer the question, reply {"found": false, "parts": []}. Never answer from general knowledge.
 - Be direct and brief. Answer in the language of the question; keep quotes in the document's language."""
@@ -153,6 +153,21 @@ def check_citations(parts: list[dict], pages: list[str], shown: list[int]) -> li
     return checked
 
 
+def correction(parts: list[dict], pages: list[str], shown: list[int]) -> str:
+    """Tell the model exactly which quotes failed and what the page really says."""
+    lines = []
+    for part in parts:
+        for c in part["citations"]:
+            if any(contains_quote(pages[n - 1], c["quote"]) for n in shown):
+                continue
+            real = closest_text(pages[c["page"] - 1], c["quote"]) if c["page"] in shown else ""
+            lines.append(f'- Not on page {c["page"]}: "{c["quote"]}"'
+                         + (f'\n  The closest text there is: "{real}"' if real else ""))
+    return ("Some statements have no quote that is on the pages word for word.\n" + "\n".join(lines)
+            + "\nAnswer again in the same JSON format, copying each quote exactly from one page. "
+              "If a statement disagrees with the pages, correct it. If the pages don't support it, leave it out.")
+
+
 def answer(question: str, pages: list[str], shown: list[int], history: list[dict]) -> dict:
     _request.attempts = []
     material = "\n\n".join(f'<page number="{n}">\n{pages[n - 1]}\n</page>' for n in shown)
@@ -177,8 +192,7 @@ def answer(question: str, pages: list[str], shown: list[int], history: list[dict
             supported = sum(bool(p["citations"]) for p in parts)
             if best is None or supported > sum(bool(p["citations"]) for p in best):
                 best = parts
-            problem = ("Some quotes aren't on the pages word for word. Answer again, copying each quote exactly. "
-                       "Leave out anything the pages don't support.")
+            problem = correction(reply["parts"], pages, shown)
         messages = messages[:2] + [{"role": "assistant", "content": raw or "(empty)"},
                                    {"role": "user", "content": problem}]
     if best is None:

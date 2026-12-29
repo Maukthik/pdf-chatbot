@@ -3,3 +3,4 @@
 __pycache__/
 .pytest_cache/
 eval/paper.pdf
+eval/last_run.json

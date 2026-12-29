@@ -127,6 +127,7 @@ def test_invented_quote_is_retried_then_removed(client, model):
     model.replies = [bad, bad]
     result = client.post(f"/api/documents/{open_sample(client)}/questions", json={"question": "When?"}).json()
     assert len(model.calls) == 2
+    assert 'The closest text there is: "Carried days expire on 30 June.' in model.calls[1][-1]["content"]
     assert result["parts"][0]["citations"] == []
 
 

@@ -38,7 +38,7 @@ def paper() -> bytes:
 def check_questions(pages):
     """Fail loudly if a listed page doesn't actually hold the answer."""
     for item in DATA["answerable"]:
-        if not any(re.search(item["evidence"], pages[n - 1]) for n in item["pages"]):
+        if not all(re.search(item["evidence"], pages[n - 1]) for n in item["pages"]):
             sys.exit(f"Bad question, evidence isn't on pages {item['pages']}: {item['q']}")
 
 

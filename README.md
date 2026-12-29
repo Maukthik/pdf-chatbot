@@ -4,6 +4,10 @@
 
 Upload a PDF, ask questions, and get answers that cite the page. Click a citation to see the source text highlighted on the page itself.
 
+**[Try it live](https://maukthik-pdf-chatbot.onrender.com)** with your own PDF or the sample handbook. If nobody has used it for a while, it takes about a minute to wake up.
+
+![The answer "210 euros" with its source highlighted on page 6](docs/screenshot.png)
+
 Built with Python, FastAPI and the Google Gemini API.
 
 ## Why the citations can be trusted
@@ -12,7 +16,7 @@ A language model can misquote a document or name the wrong page. So the app does
 
 1. The model must back each statement with a page number and a word-for-word quote.
 2. The server looks for that quote in the PDF's own text. Line breaks, hyphenation, ligatures and curly quotes are ignored, but a changed word or number is not.
-3. If the quote is real but the page number is wrong, the page number is corrected. If the quote isn't there, the model gets one chance to fix it.
+3. If the quote is real but the page number is wrong, the page number is corrected. If the quote isn't there, the model is shown the closest real text and gets one chance to fix it.
 4. If it still can't be found, the citation is removed and the statement is marked "No matching text found in the PDF."
 
 This proves that the quote is in the document. It doesn't prove that the model read it correctly, which is why the source is one click away.
@@ -41,17 +45,26 @@ question ──> pick pages ──> LLM ──> check every quote ──> answer
 
 ## Results
 
-Measured on 25 questions about the 75-page [GPT-3 paper](https://arxiv.org/abs/2005.14165): 20 it answers and 5 it doesn't.
+Measured on the live app with Gemini 3.5 Flash-Lite, using 25 questions about the 75-page [GPT-3 paper](https://arxiv.org/abs/2005.14165): 20 it answers and 5 it doesn't.
 
-| Page selection (no AI involved) | Result |
+| | Result |
 | --- | --- |
-| A page with the answer is ranked first | 11 of 20 |
-| A page with the answer is in the top five | 16 of 20 |
-| A page with the answer is sent to the model | 18 of 20, sending about 16 of 75 pages |
+| Gives the expected answer | 20 of 20 |
+| Cites a page that holds the answer | 17 of 20 |
+| Says so when the paper has no answer | 5 of 5 |
+| Quotes shown that are on the cited page | 21 of 21 |
+| Median response time | 2.7 seconds |
 
-Both misses are wording gaps: asking for the "maximum context length" when the paper says "context window", and how to "shrink the model" when it says "distillation".
+In the other three, the answer was right but the model's quote wasn't word for word, so the app removed the citation and marked the statement as unsourced.
 
-Run it yourself with `python eval/run.py`. Add `--url` with the address of a running app to also measure answers and citations.
+About 16 of the 75 pages were sent per question, and they included a page with the answer every time.
+
+This is a small test on one document, and answers are checked by looking for the expected fact. After the first run, the answer key was corrected: three pages that also hold an answer were added and one that doesn't was removed. The questions are in `eval/questions.json`. Run it yourself with:
+
+```bash
+pip install -r requirements-dev.txt
+python eval/run.py --url https://maukthik-pdf-chatbot.onrender.com
+```
 
 ## Run it on your computer
 
