@@ -6,6 +6,7 @@ claims. A citation is shown only if its quote really is in the document.
 import json
 import logging
 import re
+import time
 
 import openai
 
@@ -64,32 +65,43 @@ if settings.reasoning_effort:
 
 
 def complete(messages: list[dict]) -> str:
-    """One model call. Tests replace this function."""
+    """The model's reply. If the main model is busy, slow or over its limit, try
+    the fallback instead of making the visitor wait. Tests replace this function."""
+    models = [m for m in dict.fromkeys([settings.model, settings.fallback_model]) if m]
+    for model in models:
+        started = time.monotonic()
+        try:
+            response = _call(model, messages)
+        except openai.APIError as e:
+            log.warning("%s failed after %.1fs: %s", model, time.monotonic() - started, e)
+            # Google reports a bad key as a 400, most other providers as a 401.
+            if isinstance(e, openai.AuthenticationError) or "api key" in str(e).lower():
+                raise AnswerError("The app's AI key isn't working. The owner needs to update it.")
+            error = e
+            continue
+        tokens = response.usage
+        log.info("%s took %.1fs, tokens in=%s out=%s", model, time.monotonic() - started,
+                 tokens and tokens.prompt_tokens, tokens and tokens.completion_tokens)
+        return response.choices[0].message.content or ""
+    if isinstance(error, openai.RateLimitError):
+        raise AnswerError("The AI service has reached its usage limit. Try again in a minute, or tomorrow if it continues.")
+    raise AnswerError("The AI service didn't respond. Try again.")
+
+
+def _call(model: str, messages: list[dict]):
     global _client, _extras
     if _client is None:
-        _client = openai.OpenAI(base_url=settings.base_url, api_key=settings.api_key, timeout=90)
-    args = dict(model=settings.model, messages=messages, max_tokens=8000)
+        _client = openai.OpenAI(base_url=settings.base_url, api_key=settings.api_key, timeout=30, max_retries=0)
+    args = dict(model=model, messages=messages, max_tokens=8000)
     try:
-        try:
-            response = _client.chat.completions.create(**args, **_extras)
-        except openai.BadRequestError as e:
-            if not _extras or "api key" in str(e).lower():
-                raise
-            log.warning("Provider refused optional settings, retrying without them: %s", e)
-            response = _client.chat.completions.create(**args)
-            _extras = {}
-    except openai.RateLimitError as e:
-        log.warning("Rate limited: %s", e)
-        raise AnswerError("The AI service has reached its usage limit. Try again in a minute, or tomorrow if it continues.")
-    except openai.APIError as e:
-        log.error("Model call failed: %s", e)
-        # Google reports a bad key as a 400, most other providers as a 401.
-        if isinstance(e, openai.AuthenticationError) or "api key" in str(e).lower():
-            raise AnswerError("The app's AI key isn't working. The owner needs to update it.")
-        raise AnswerError("The AI service didn't respond. Try again.")
-    if response.usage:
-        log.info("tokens in=%s out=%s", response.usage.prompt_tokens, response.usage.completion_tokens)
-    return response.choices[0].message.content or ""
+        return _client.chat.completions.create(**args, **_extras)
+    except openai.BadRequestError as e:
+        if not _extras or "api key" in str(e).lower():
+            raise
+        log.warning("Provider refused optional settings, retrying without them: %s", e)
+        response = _client.chat.completions.create(**args)
+        _extras = {}
+        return response
 
 
 def parse(raw: str) -> dict | None:

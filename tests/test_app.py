@@ -153,19 +153,44 @@ def test_follow_up_sends_history(client, model):
     assert "Full for 8 weeks." in model.calls[0][1]["content"]
 
 
-def test_bad_key_is_explained_and_not_retried(monkeypatch):
+@pytest.fixture
+def provider(monkeypatch):
+    """A stand-in AI provider behind the real client. Returns (responses to give, requests seen)."""
     import httpx2 as http
     import openai
-    calls = []
+    responses, requests = [], []
 
     def handler(request):
-        calls.append(json.loads(request.content))
-        return http.Response(400, json={"error": {"message": "API key not valid. Please pass a valid API key."}})
+        requests.append(json.loads(request.content))
+        status, body = responses.pop(0)
+        return http.Response(status, json=body)
     monkeypatch.setattr(answer, "_client", openai.OpenAI(
-        base_url="http://test", api_key="x", http_client=http.Client(transport=http.MockTransport(handler))))
+        base_url="http://test", api_key="x", max_retries=0,
+        http_client=http.Client(transport=http.MockTransport(handler))))
+    return responses, requests
+
+
+def test_bad_key_is_explained_and_not_retried(provider):
+    responses, requests = provider
+    responses.append((400, {"error": {"message": "API key not valid. Please pass a valid API key."}}))
     with pytest.raises(answer.AnswerError, match="key isn't working"):
         answer.complete([{"role": "user", "content": "hi"}])
-    assert len(calls) == 1 and calls[0]["reasoning_effort"] == "low"
+    assert len(requests) == 1 and requests[0]["reasoning_effort"] == "low"
+
+
+def test_fallback_model_is_used_when_the_first_is_busy(provider):
+    responses, requests = provider
+    ok = {"id": "1", "object": "chat.completion", "created": 0, "model": "m", "choices": [
+        {"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": "hello"}}]}
+    responses += [(503, {"error": {"message": "overloaded"}}), (200, ok)]
+    assert answer.complete([{"role": "user", "content": "hi"}]) == "hello"
+    assert [r["model"] for r in requests] == ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
+
+
+def test_rate_limit_is_explained(provider):
+    provider[0].extend([(429, {"error": {"message": "quota"}})] * 2)
+    with pytest.raises(answer.AnswerError, match="usage limit"):
+        answer.complete([{"role": "user", "content": "hi"}])
 
 
 # --- uploads and limits ---------------------------------------------------
