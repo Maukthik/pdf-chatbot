@@ -6,6 +6,7 @@ claims. A citation is shown only if its quote really is in the document.
 import json
 import logging
 import re
+import threading
 import time
 
 import openai
@@ -55,6 +56,7 @@ class AnswerError(RuntimeError):
 
 
 _client = None
+_request = threading.local()  # each question is handled in its own thread
 # Extras that not every OpenAI-compatible provider accepts. If one is refused, stop sending them.
 _extras = {
     "response_format": {"type": "json_schema",
@@ -74,11 +76,13 @@ def complete(messages: list[dict]) -> str:
             response = _call(model, messages)
         except openai.APIError as e:
             log.warning("%s failed after %.1fs: %s", model, time.monotonic() - started, e)
+            note(f"{model} {type(e.__cause__ or e).__name__} {time.monotonic() - started:.1f}s")
             # Google reports a bad key as a 400, most other providers as a 401.
             if isinstance(e, openai.AuthenticationError) or "api key" in str(e).lower():
                 raise AnswerError("The app's AI key isn't working. The owner needs to update it.")
             error = e
             continue
+        note(f"{model} ok {time.monotonic() - started:.1f}s")
         tokens = response.usage
         log.info("%s took %.1fs, tokens in=%s out=%s", model, time.monotonic() - started,
                  tokens and tokens.prompt_tokens, tokens and tokens.completion_tokens)
@@ -88,10 +92,20 @@ def complete(messages: list[dict]) -> str:
     raise AnswerError("The AI service didn't respond. Try again.")
 
 
+def note(text: str) -> None:
+    _request.attempts = [*getattr(_request, "attempts", []), text]
+
+
+def attempts() -> str:
+    """What this question's model calls did, for the X-AI-Attempts response header."""
+    return "; ".join(getattr(_request, "attempts", []))
+
+
 def _call(model: str, messages: list[dict]):
     global _client, _extras
     if _client is None:
-        _client = openai.OpenAI(base_url=settings.base_url, api_key=settings.api_key, timeout=30, max_retries=0)
+        _client = openai.OpenAI(base_url=settings.base_url, api_key=settings.api_key, max_retries=0,
+                                timeout=openai.Timeout(30, connect=5))
     args = dict(model=model, messages=messages, max_tokens=8000)
     try:
         return _client.chat.completions.create(**args, **_extras)
@@ -140,6 +154,7 @@ def check_citations(parts: list[dict], pages: list[str], shown: list[int]) -> li
 
 
 def answer(question: str, pages: list[str], shown: list[int], history: list[dict]) -> dict:
+    _request.attempts = []
     material = "\n\n".join(f'<page number="{n}">\n{pages[n - 1]}\n</page>' for n in shown)
     messages = [{"role": "system", "content": SYSTEM}]
     earlier = "\n\n".join(f"Q: {h['question']}\nA: {h['answer']}" for h in history)

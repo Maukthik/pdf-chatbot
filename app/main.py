@@ -91,7 +91,7 @@ def close(document_id: str):
 
 
 @app.post("/api/documents/{document_id}/questions")
-def ask(document_id: str, body: Question, request: Request):
+def ask(document_id: str, body: Question, request: Request, response: Response):
     document = find(document_id)
     question = body.question.strip()
     if not question:
@@ -110,7 +110,8 @@ def ask(document_id: str, body: Question, request: Request):
     try:
         result = answering.answer(question, document.pages, shown, history)
     except answering.AnswerError as e:
-        raise HTTPException(502, str(e))
+        raise HTTPException(502, str(e), {"X-AI-Attempts": answering.attempts()})
+    response.headers["X-AI-Attempts"] = answering.attempts()
     return {**result, "pages_read": len(shown), "pages_total": len(document.pages)}
 
 
